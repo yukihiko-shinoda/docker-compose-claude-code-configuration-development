@@ -1,4 +1,4 @@
-FROM futureys/claude-code-python-development:20261128202000
+FROM futureys/claude-code-python-development:20261207121500
 ARG VERSION_CSKLINT \
     GCLOUD_VERSION \
 	GWS_VERSION \
