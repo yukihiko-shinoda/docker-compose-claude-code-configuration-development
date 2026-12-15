@@ -5,6 +5,9 @@ services:
         # - csklint · PyPI
         #   https://pypi.org/project/csklint/
         VERSION_CSKLINT: 0.3.0
+        # - Releases · agent-ecosystem/skill-validator
+        #   https://github.com/agent-ecosystem/skill-validator/releases
+        SKILL_VALIDATOR_VERSION: 1.8.0
       context: .
     # Claude Code's built-in Bash sandbox uses bubblewrap, which fails inside an
     # unprivileged container with "No permissions to create a new namespace" even
