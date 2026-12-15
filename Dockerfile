@@ -9,6 +9,4 @@ ARG VERSION_CSKLINT
 # NOTE: version bump is manual -- Dependabot does not track uv tool installs
 RUN uv tool install "csklint==${VERSION_CSKLINT}" \
  && csklint install
-COPY --chmod=0755 entrypoint.sh /usr/local/bin/entrypoint
-ENTRYPOINT [ "entrypoint" ]
 CMD [ "uv", "run", "pytest" ]
