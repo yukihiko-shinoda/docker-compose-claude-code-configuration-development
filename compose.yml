@@ -5,12 +5,6 @@ services:
         # - csklint · PyPI
         #   https://pypi.org/project/csklint/
         VERSION_CSKLINT: 0.3.0
-        # - Cloud SDK release notes  |  Google Cloud CLI Documentation
-        #   https://cloud.google.com/sdk/docs/release-notes
-        GCLOUD_VERSION: 584.0.0
-        # - Releases · googleworkspace/cli
-        #   https://github.com/googleworkspace/cli/releases
-        GWS_VERSION: 0.22.5
       context: .
     # Claude Code's built-in Bash sandbox uses bubblewrap, which fails inside an
     # unprivileged container with "No permissions to create a new namespace" even
