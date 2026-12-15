@@ -43,27 +43,37 @@ Built `FROM futureys/claude-code-python-development:<tag>`, a maintained base im
 Node, `uv`/`uvx`, git, GitHub CLI, and the native Claude Code install) whose tag is bumped by
 Dependabot's `docker` ecosystem check. On top of that base, the Dockerfile only adds the skill
 linters: `csklint` (<https://pypi.org/project/csklint/>) is installed as a pinned
-`uv tool install "csklint==${VERSION_CSKLINT}"` followed by `csklint install`, which provisions
-`skill-validator` (pinned internally, with checksum verification) and `markdownlint-cli2` (installed
-via npm, unpinned — latest at build time). The csklint version bump is manual — not tracked by
-Dependabot. `csklint run` is also available at runtime to lint the skills under `~/.claude/skills`.
-`compose.yml` passes `VERSION_CSKLINT` as a plain build arg (currently `0.3.0`) rather than requiring
-it from a shell-sourced `.env` file, so — unlike the version-pinning scheme this repo used
-previously — a compose build needs no `.env` for the image tag or `csklint` version.
+`uv tool install "csklint==${VERSION_CSKLINT}"` followed by
+`csklint install --skill-validator-version "${SKILL_VALIDATOR_VERSION}"`, which provisions the
+following linters:
 
-`entrypoint.sh` is copied into the image as `/usr/local/bin/entrypoint` and set as `ENTRYPOINT`
-(`CMD` is `uv run pytest`). It runs `uvx hol-guard install claude-code` before `exec`-ing the
-container's command, so every container start (re-)installs HOL Guard's Claude Code integration
-before anything else runs.
+- `skill-validator`, pinned to `SKILL_VALIDATOR_VERSION` (with checksum verification)
+- `markdownlint-cli2`, installed via npm, unpinned — latest at build time
 
-`compose.yml` grants `cap_add: SYS_ADMIN` and `security_opt: seccomp:unconfined` so that Claude
-Code's own Bash sandbox (which uses bubblewrap) can create the namespaces it needs from inside this
-already-containerized environment — see the comment above those keys in `compose.yml`, and
-[containers/bubblewrap#505](https://github.com/containers/bubblewrap/issues/505) for cases where even
-a long capability list still falls short of `--privileged`. It also declares a Docker secret,
-`slack_webhook_url`, sourced from the host's `SLACK_WEBHOOK_URL` environment variable (Compose's
-`secrets: <name>: environment:` form) — this keeps the Slack webhook used by `~/.claude`'s
-notification hook out of the read-write `~/.claude` bind mount. Key volume mounts:
+Both the csklint and skill-validator version bumps are manual — not tracked by Dependabot. `csklint run`
+is also available at runtime to lint the skills under `~/.claude/skills`. `compose.yml` passes
+`VERSION_CSKLINT` (currently `0.3.0`) and `SKILL_VALIDATOR_VERSION` (currently `1.8.0`) as plain build
+args rather than requiring them from a shell-sourced `.env` file, so — unlike the version-pinning
+scheme this repo used previously — a compose build needs no `.env` for these versions. The image
+sets no `ENTRYPOINT` of its own; `CMD` is `uv run pytest`.
+
+`compose.yml` sets `security_opt: seccomp:unconfined` so that Claude Code's own Bash sandbox (which
+uses bubblewrap) can call the `unshare`/`mount`/`pivot_root` syscalls that Docker's default seccomp
+filter blocks. `cap_add: SYS_ADMIN` is not granted: the host kernel allows unprivileged user
+namespaces, so bubblewrap works without it — see the comment above `security_opt` in `compose.yml`,
+and [containers/bubblewrap#505](https://github.com/containers/bubblewrap/issues/505) for hosts where
+more privilege is needed.
+
+`compose.yml` also declares the following Docker secrets, keeping credentials out of the read-write
+`~/.claude` bind mount:
+
+| Secret | Source on the host | Mounted at |
+| --- | --- | --- |
+| `GIT_AUTH_TOKEN` | `GIT_AUTH_TOKEN` environment variable | `/run/secrets/GIT_AUTH_TOKEN` |
+| `slack_webhook_url` | `SLACK_WEBHOOK_URL` environment variable | `/run/secrets/slack_webhook_url` (read by `~/.claude`'s notification hook) |
+| `gcp_claude_code_key` | `~/.gcp-agent-secrets/claude-code-key.json` file | `/opt/claude-agent-secrets/claude-code-key.json` |
+
+Key volume mounts:
 
 | Mount | Purpose |
 | --- | --- |
@@ -89,7 +99,7 @@ On save, Python files are auto-formatted and import-sorted by Ruff, and addition
 
 - **Allowed**: `uv run invoke <clean|dist|lint|path|style|test>*`, `uv run pytest*`
 - **`sandbox`**: `{"enabled": true, "enableWeakerNestedSandbox": true}` — Claude Code's built-in Bash
-  sandbox is turned on inside the container, paired with the `cap_add`/`security_opt` grants in
+  sandbox is turned on inside the container, paired with the `security_opt` grant in
   `compose.yml` above that make bubblewrap usable there. There is no `permissions.deny` list — the
   sandbox is now the guardrail in place of the deny rules this repo used previously.
 
