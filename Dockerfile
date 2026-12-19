@@ -1,4 +1,4 @@
-FROM futureys/claude-code-python-development:20261207121500
+FROM futureys/claude-code-python-development:20261216004000
 ARG VERSION_CSKLINT \
     SKILL_VALIDATOR_VERSION
 # csklint: installs and runs the linters for Claude Code skills:
